@@ -2,6 +2,7 @@ import Link from "next/link";
 import { pageSession } from "@/lib/session";
 import { COMMISSION_STATUS } from "@/lib/labels";
 import { PageHeader } from "@/components/ui/page-header";
+import { ZeroFeeNote } from "@/components/ui/zero-fee-note";
 import { listAllTransactions } from "@/features/transactions/server";
 import { transactionFilterSchema } from "@/features/transactions/schemas";
 import { TransactionsTable } from "@/features/transactions/transactions-table";
@@ -19,6 +20,7 @@ export default async function AdminTransactions({ searchParams }: Props) {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader title="Transactions" description={`Every hired commission. Completed work in this view: from ₱${completedFrom.toLocaleString("en-PH")}.`} />
+      <ZeroFeeNote className="mb-4">Amounts are each commission&apos;s posted fare, not money the platform collected.</ZeroFeeNote>
       <form className="mb-4 grid grid-cols-1 gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
         <label className="text-sm">
           <span className="label">Person</span>

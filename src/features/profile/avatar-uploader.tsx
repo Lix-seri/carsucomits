@@ -1,16 +1,18 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { useRouterTransition } from "@/lib/use-router-transition";
 import { Camera, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 
 export function AvatarUploader({
   fullName, initialUrl,
 }: { fullName: string; initialUrl: string | null }) {
-  const router = useRouter();
+  const { pending, refresh } = useRouterTransition();
   const fileRef = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState<string | null>(initialUrl);
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  // Busy until the refreshed page is on screen, not just until the request returns.
+  const busy = sending || pending;
   const [error, setError] = useState<string | null>(null);
 
   async function onChoose(e: React.ChangeEvent<HTMLInputElement>) {
@@ -25,7 +27,7 @@ export function AvatarUploader({
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? "Upload failed."); return; }
       setUrl(data.url);
-      router.refresh();
+      refresh();
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -37,7 +39,7 @@ export function AvatarUploader({
     setError(null);
     try {
       const res = await fetch("/api/profile/avatar", { method: "DELETE" });
-      if (res.ok) { setUrl(null); router.refresh(); }
+      if (res.ok) { setUrl(null); refresh(); }
     } finally {
       setBusy(false);
     }
@@ -69,6 +71,7 @@ export function AvatarUploader({
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={busy}
+          aria-busy={busy}
           className="text-xs font-semibold text-brand-600 hover:underline disabled:opacity-50"
         >
           {busy ? "Uploading…" : url ? "Change photo" : "Add a photo"}

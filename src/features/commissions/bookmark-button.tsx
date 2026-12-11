@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useRouterTransition } from "@/lib/use-router-transition";
 import { Heart } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -9,8 +10,11 @@ import { toast } from "@/components/ui/toast";
 /** Save a commission for later: a heart that pops when it's filled. */
 export function BookmarkButton({ commissionId, initialSaved }: { commissionId: string; initialSaved: boolean }) {
   const router = useRouter();
+  const { pending, refresh } = useRouterTransition();
   const [saved, setSaved] = useState(initialSaved);
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  // Busy until the refreshed page is on screen, not just until the request returns.
+  const busy = sending || pending;
   const [popped, setPopped] = useState(0);
 
   async function toggle(e: React.MouseEvent) {
@@ -25,7 +29,7 @@ export function BookmarkButton({ commissionId, initialSaved }: { commissionId: s
     setBusy(false);
     if (res.ok) {
       toast(next ? "Saved for later" : "Removed from Saved", { tone: "info" });
-      return router.refresh();
+      return refresh();
     }
     setSaved(!next); // rollback
     if (res.status === 401) router.push(`/login?next=${encodeURIComponent(location.pathname)}`);

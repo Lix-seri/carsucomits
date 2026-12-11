@@ -1,6 +1,6 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useRouterTransition } from "@/lib/use-router-transition";
 import { api } from "@/lib/api";
 import { Field, FormError } from "@/components/ui/form";
 
@@ -8,19 +8,22 @@ const FIELDS = ["studentIdNumber", "ccis", "proof"];
 
 /** Student ID number, a CCIS confirmation and one proof file, sent for staff review. */
 export function VerifyForm() {
-  const router = useRouter();
+  const { pending, refresh } = useRouterTransition();
   const [error, setError] = useState<{ field?: string; message: string } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  // Busy until the refreshed page is on screen, not just until the request returns.
+  const busy = sending || pending;
   const errorFor = (f: string) => (error?.field === f ? error.message : null);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     const res = await api("/api/verification", { form: new FormData(e.currentTarget) });
     setBusy(false);
     if (!res.ok) return setError({ field: res.field, message: res.error });
     setError(null);
-    router.refresh();
+    refresh();
   }
 
   return (
@@ -39,7 +42,7 @@ export function VerifyForm() {
         {errorFor("ccis") && <p className="mt-1 text-xs font-medium text-danger-600">{errorFor("ccis")}</p>}
       </div>
       <FormError message={error && !FIELDS.includes(error.field ?? "") ? error.message : null} />
-      <button type="submit" disabled={busy} className="btn-primary">{busy ? "Sending…" : "Send for review"}</button>
+      <button type="submit" disabled={busy} aria-busy={busy} className="btn-primary">{busy ? "Sending…" : "Send for review"}</button>
     </form>
   );
 }

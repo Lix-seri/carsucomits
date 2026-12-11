@@ -1,13 +1,13 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useRouterTransition } from "@/lib/use-router-transition";
 import { ShieldCheck, ShieldOff } from "lucide-react";
 
 type Step = "idle" | "qr" | "verify" | "backup" | "disable";
 
 export function MfaSetup({ initiallyEnabled, email }: { initiallyEnabled: boolean; email: string }) {
-  const router = useRouter();
+  const { pending, refresh } = useRouterTransition();
   const [enabled, setEnabled] = useState(initiallyEnabled);
   const [step, setStep] = useState<Step>("idle");
   const [qr, setQr] = useState<string | null>(null);
@@ -15,7 +15,9 @@ export function MfaSetup({ initiallyEnabled, email }: { initiallyEnabled: boolea
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  // Busy until the refreshed page is on screen, not just until the request returns.
+  const busy = sending || pending;
   const [error, setError] = useState<string | null>(null);
 
   async function startSetup() {
@@ -48,7 +50,7 @@ export function MfaSetup({ initiallyEnabled, email }: { initiallyEnabled: boolea
       setBackupCodes(data.backupCodes);
       setEnabled(true);
       setStep("backup");
-      router.refresh();
+      refresh();
     } finally {
       setBusy(false);
     }
@@ -69,7 +71,7 @@ export function MfaSetup({ initiallyEnabled, email }: { initiallyEnabled: boolea
       setEnabled(false);
       setPassword("");
       setStep("idle");
-      router.refresh();
+      refresh();
     } finally {
       setBusy(false);
     }
@@ -104,7 +106,7 @@ export function MfaSetup({ initiallyEnabled, email }: { initiallyEnabled: boolea
         {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
         <div className="flex gap-2">
           <button type="button" onClick={() => { setStep("idle"); setError(null); }} className="rounded-lg border border-line px-4 py-2 text-sm font-medium hover:bg-sunken">Cancel</button>
-          <button type="submit" disabled={busy} className="rounded-lg bg-danger-500 px-4 py-2 text-sm font-semibold text-white hover:bg-danger-600 disabled:opacity-50">
+          <button type="submit" disabled={busy} aria-busy={busy} className="rounded-lg bg-danger-500 px-4 py-2 text-sm font-semibold text-white hover:bg-danger-600 disabled:opacity-50">
             {busy ? "Disabling…" : "Disable MFA"}
           </button>
         </div>
@@ -164,7 +166,7 @@ export function MfaSetup({ initiallyEnabled, email }: { initiallyEnabled: boolea
         {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
         <div className="flex gap-2">
           <button type="button" onClick={() => { setStep("idle"); setError(null); }} className="rounded-lg border border-line px-4 py-2 text-sm font-medium hover:bg-sunken">Cancel</button>
-          <button type="submit" disabled={busy} className="btn-primary flex-1">
+          <button type="submit" disabled={busy} aria-busy={busy} className="btn-primary flex-1">
             {busy ? "Verifying…" : "Verify & Enable"}
           </button>
         </div>
@@ -173,7 +175,7 @@ export function MfaSetup({ initiallyEnabled, email }: { initiallyEnabled: boolea
   }
 
   return (
-    <button onClick={startSetup} disabled={busy} className="btn-primary">
+    <button onClick={startSetup} disabled={busy} aria-busy={busy} className="btn-primary">
       {busy ? "Setting up…" : "Enable MFA"}
     </button>
   );

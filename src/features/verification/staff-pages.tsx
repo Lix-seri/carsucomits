@@ -5,9 +5,13 @@ import { SellersTable } from "./sellers-table";
 import { VerificationQueue } from "./verification-queue";
 
 // Shared by /admin/* and /used/* (decision 0012): same data, each inside its own staff shell.
+// Under /admin the page itself requires an admin (`admin`), not just staff: a layout guard
+// alone doesn't stop the page's code from running, so USED officers are redirected here too.
+type Guard = { admin?: boolean };
+const guard = ({ admin }: Guard) => pageSession(admin ? { admin: true } : { staff: true });
 
-export async function VerificationsPage() {
-  const { requests } = await listVerifications(await pageSession({ staff: true }));
+export async function VerificationsPage({ admin }: Guard = {}) {
+  const { requests } = await listVerifications(await guard({ admin }));
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader title="Verifications" description="CCIS students asking to offer their services. Check the ID number against the proof." />
@@ -16,9 +20,9 @@ export async function VerificationsPage() {
   );
 }
 
-export async function SellersPage({ q }: { q?: string }) {
+export async function SellersPage({ q, admin }: { q?: string } & Guard) {
   const search = (q ?? "").trim();
-  const { sellers } = await listSellers(await pageSession({ staff: true }), search);
+  const { sellers } = await listSellers(await guard({ admin }), search);
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader title="Sellers" description="Verified CCIS students who offer commissions, with their work so far. Earnings use each commission's minimum fare." />

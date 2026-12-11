@@ -1,7 +1,7 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { useRouterTransition } from "@/lib/use-router-transition";
 import { cn } from "@/lib/utils";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FormError } from "@/components/ui/form";
@@ -24,23 +24,34 @@ const AVAILABLE: Record<string, Action[]> = {
 
 /** One quiet row action; the decision and its reason happen in a dialog that names the person. */
 export function ModerateButton({ userId, userName, status }: { userId: string; userName: string; status: string }) {
-  const router = useRouter();
+  const { pending, refresh } = useRouterTransition();
   const options = AVAILABLE[status] ?? [];
   const [open, setOpen] = useState(false);
   const [action, setAction] = useState<Action>(options[0] ?? "WARN");
   const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const busy = sending || refreshing;
   const [error, setError] = useState<{ field?: string; message: string } | null>(null);
+
+  // Close once the refreshed table (with the new status) is on screen.
+  useEffect(() => {
+    if (refreshing && !pending) {
+      setRefreshing(false);
+      setOpen(false);
+      setReason("");
+    }
+  }, [refreshing, pending]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
+    if (busy) return;
+    setSending(true);
     const res = await api(`/api/admin/users/${userId}/action`, { json: { action, reason } });
-    setBusy(false);
+    setSending(false);
     if (!res.ok) return setError({ field: res.field, message: res.error });
-    setOpen(false);
-    setReason("");
-    router.refresh();
+    setRefreshing(true);
+    refresh();
   }
 
   if (options.length === 0) return null;
@@ -78,7 +89,7 @@ export function ModerateButton({ userId, userName, status }: { userId: string; u
           <FormError message={error && error.field !== "reason" ? error.message : null} />
           <div className="flex justify-end gap-2">
             <button type="button" className="btn-ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</button>
-            <button type="submit" className={chosen.danger ? "btn-danger" : "btn-primary"} disabled={busy}>
+            <button type="submit" className={chosen.danger ? "btn-danger" : "btn-primary"} disabled={busy} aria-busy={busy}>
               {busy ? "Working…" : `${chosen.label} ${userName.split(" ")[0]}`}
             </button>
           </div>

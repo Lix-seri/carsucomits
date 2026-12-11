@@ -1,6 +1,6 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useRouterTransition } from "@/lib/use-router-transition";
 import { X } from "lucide-react";
 import { api } from "@/lib/api";
 import { Field, FormError } from "@/components/ui/form";
@@ -11,11 +11,13 @@ const CATEGORY_LABEL: Record<string, string> = { GENERAL: "General", ACADEMIC_DI
 
 /** The flagged-word list: add a term with its category, or remove one. Every change is audit-logged. */
 export function WordList({ words }: { words: Word[] }) {
-  const router = useRouter();
+  const { pending, refresh } = useRouterTransition();
   const [term, setTerm] = useState("");
   const [category, setCategory] = useState("GENERAL");
   const [error, setError] = useState<{ field?: string; message: string } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  // Busy until the refreshed page is on screen, not just until the request returns.
+  const busy = sending || pending;
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -25,13 +27,13 @@ export function WordList({ words }: { words: Word[] }) {
     if (!res.ok) return setError({ field: res.field ?? "term", message: res.error });
     setError(null);
     setTerm("");
-    router.refresh();
+    refresh();
   }
 
   async function remove(id: string) {
     const res = await api(`/api/admin/words/${id}`, { method: "DELETE" });
     if (!res.ok) return setError({ message: res.error });
-    router.refresh();
+    refresh();
   }
 
   return (
@@ -46,7 +48,7 @@ export function WordList({ words }: { words: Word[] }) {
             <option value="ACADEMIC_DISHONESTY">Academic dishonesty</option>
           </select>
         </Field>
-        <button type="submit" disabled={busy} className="btn-primary sm:mb-5">{busy ? "Adding…" : "Add"}</button>
+        <button type="submit" disabled={busy} aria-busy={busy} className="btn-primary sm:mb-5">{busy ? "Adding…" : "Add"}</button>
       </form>
       <FormError message={error && !error.field ? error.message : null} />
       {(["ACADEMIC_DISHONESTY", "GENERAL"] as const).map((cat) => (

@@ -1,6 +1,6 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useRouterTransition } from "@/lib/use-router-transition";
 import { Plus, X } from "lucide-react";
 import { LEVEL_LABEL } from "@/lib/labels";
 import { Tisa } from "@/components/illustrations/tisa";
@@ -10,12 +10,14 @@ const LEVELS = ["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT"] as const;
 type Skill = { id: string; name: string; level: string };
 
 export function SkillsManager({ initialSkills }: { initialSkills: Skill[] }) {
-  const router = useRouter();
+  const { pending, refresh } = useRouterTransition();
   const [skills, setSkills] = useState<Skill[]>(initialSkills);
   const [name, setName] = useState("");
   const [level, setLevel] = useState<typeof LEVELS[number]>("INTERMEDIATE");
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  // Busy until the refreshed page is on screen, not just until the request returns.
+  const busy = sending || pending;
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -32,7 +34,7 @@ export function SkillsManager({ initialSkills }: { initialSkills: Skill[] }) {
       if (!res.ok) { setError(data.error ?? "Failed to add skill."); return; }
       setSkills([...skills, data.skill]);
       setName("");
-      router.refresh();
+      refresh();
     } finally {
       setBusy(false);
     }
@@ -44,7 +46,7 @@ export function SkillsManager({ initialSkills }: { initialSkills: Skill[] }) {
       const res = await fetch(`/api/skills/${id}`, { method: "DELETE" });
       if (res.ok) {
         setSkills(skills.filter((s) => s.id !== id));
-        router.refresh();
+        refresh();
       }
     } finally {
       setBusy(false);
@@ -101,7 +103,7 @@ export function SkillsManager({ initialSkills }: { initialSkills: Skill[] }) {
           >
             {LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}
           </select>
-          <button type="submit" disabled={busy} className="btn-primary whitespace-nowrap">
+          <button type="submit" disabled={busy} aria-busy={busy} className="btn-primary whitespace-nowrap">
             <Plus className="h-4 w-4" /> Add
           </button>
         </div>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, MessageSquareOff, ShieldCheck, Star, UserX, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, HandCoins, MessageSquareOff, ShieldCheck, Star, UserX, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CATEGORY_LABEL } from "@/lib/labels";
 import { categoryStyle } from "@/components/ui/category";
@@ -61,6 +61,7 @@ export function LandingContent({ slips, stats, openByCategory }: { slips: BoardS
               <li className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-brand-600" /> @carsu.edu.ph accounts only</li>
               <li className="flex items-center gap-1.5"><BadgeCheck className="h-4 w-4 text-brand-600" /> CCIS-verified sellers</li>
               <li className="flex items-center gap-1.5"><Star className="h-4 w-4 text-gold-600" /> Ratings both ways</li>
+              <li className="flex items-center gap-1.5"><HandCoins className="h-4 w-4 text-brand-600" /> 0% platform cut</li>
             </ul>
           </div>
           <HeroBoard slips={slips} stats={stats} />

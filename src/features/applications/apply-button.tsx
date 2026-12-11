@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
+import { startNavigationProgress } from "@/components/layout/navigation-progress";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FormError } from "@/components/ui/form";
 
@@ -15,11 +16,16 @@ export function ApplyButton({ commissionId, disabled, label = "Apply now" }: { c
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
+    setError(null);
     const res = await api(`/api/commissions/${commissionId}/apply`, { json: { coverLetter } });
-    setBusy(false);
-    if (!res.ok) return setError(res.error);
-    setOpen(false);
+    if (!res.ok) {
+      setBusy(false);
+      return setError(res.error);
+    }
+    // The dialog stays open on "Submitting…" until the hub replaces this page.
+    startNavigationProgress();
     router.push("/hub");
     router.refresh();
   }
@@ -51,7 +57,7 @@ export function ApplyButton({ commissionId, disabled, label = "Apply now" }: { c
           <FormError message={error} />
           <div className="flex gap-3">
             <button type="button" onClick={() => setOpen(false)} className="btn-ghost">Cancel</button>
-            <button type="submit" disabled={busy} className="btn-primary flex-1">{busy ? "Submitting…" : "Send application"}</button>
+            <button type="submit" disabled={busy} aria-busy={busy} className="btn-primary flex-1">{busy ? "Submitting…" : "Send application"}</button>
           </div>
         </form>
       </Dialog>

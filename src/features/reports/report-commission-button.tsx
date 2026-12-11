@@ -46,7 +46,7 @@ export function ReportCommissionButton({ commissionId }: { commissionId: string 
           <FormError message={error && !["reason", "details"].includes(error.field ?? "") ? error.message : null} />
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setOpen(false)} className="btn-ghost">Cancel</button>
-            <button type="submit" disabled={busy} className="btn-danger">{busy ? "Sending…" : "Send report"}</button>
+            <button type="submit" disabled={busy} aria-busy={busy} className="btn-danger">{busy ? "Sending…" : "Send report"}</button>
           </div>
         </form>
       </Dialog>

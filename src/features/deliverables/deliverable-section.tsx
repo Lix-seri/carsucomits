@@ -1,6 +1,6 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { useRouterTransition } from "@/lib/use-router-transition";
 import { Upload, FileText, CheckCircle2, MessageSquare } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { DeliverableStatusBadge } from "@/components/ui/badge";
@@ -36,10 +36,12 @@ export function DeliverableSection({
   commissionStatus: string;
   initialDeliverables: Deliverable[];
 }) {
-  const router = useRouter();
+  const { pending, refresh } = useRouterTransition();
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  // Busy until the refreshed page is on screen, not just until the request returns.
+  const busy = sending || pending;
   const [error, setError] = useState<string | null>(null);
 
   async function submitDeliverable(e: React.FormEvent) {
@@ -60,7 +62,7 @@ export function DeliverableSection({
       if (!res.ok) { setError(data.error ?? "Upload failed."); return; }
       setMessage("");
       if (fileRef.current) fileRef.current.value = "";
-      router.refresh();
+      refresh();
     } finally {
       setBusy(false);
     }
@@ -84,7 +86,7 @@ export function DeliverableSection({
     }
     setRevisionFor(null);
     setNotes("");
-    router.refresh();
+    refresh();
   }
 
   const canSubmit = isAwardedStudent && (commissionStatus === "IN_PROGRESS" || commissionStatus === "AWAITING_REVIEW");
@@ -104,7 +106,7 @@ export function DeliverableSection({
             className="input mt-3 min-h-20"
           />
           {error && <p className="mt-2 text-xs text-danger-600">{error}</p>}
-          <button type="submit" disabled={busy} className="btn-primary mt-3">
+          <button type="submit" disabled={busy} aria-busy={busy} className="btn-primary mt-3">
             <Upload className="h-4 w-4" /> {busy ? "Uploading…" : "Submit deliverable"}
           </button>
           <p className="mt-2 text-xs text-muted">Up to 20 MB. Images, PDFs, docs, spreadsheets, or zip archives.</p>
@@ -162,8 +164,8 @@ export function DeliverableSection({
 
               {isOwner && d.status === "SUBMITTED" && (
                 <div className="mt-3 flex gap-2">
-                  <button onClick={() => decide(d.id, "APPROVE")} disabled={busy} className="btn-primary btn-sm">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Approve
+                  <button onClick={() => decide(d.id, "APPROVE")} disabled={busy} aria-busy={busy && revisionFor === null} className="btn-primary btn-sm">
+                    {!(busy && revisionFor === null) && <CheckCircle2 className="h-3.5 w-3.5" />} {busy && revisionFor === null ? "Approving…" : "Approve"}
                   </button>
                   <button onClick={() => { setNotes(""); setNotesError(null); setRevisionFor(d.id); }} disabled={busy} className="btn-secondary btn-sm">
                     Request revision
@@ -183,7 +185,7 @@ export function DeliverableSection({
           </Field>
           <div className="flex justify-end gap-2">
             <button type="button" className="btn-ghost" onClick={() => setRevisionFor(null)} disabled={busy}>Cancel</button>
-            <button type="submit" className="btn-primary" disabled={busy}>{busy ? "Sending…" : "Request revision"}</button>
+            <button type="submit" className="btn-primary" disabled={busy} aria-busy={busy}>{busy ? "Sending…" : "Request revision"}</button>
           </div>
         </form>
       </Dialog>

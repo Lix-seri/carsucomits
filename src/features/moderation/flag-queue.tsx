@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useRouterTransition } from "@/lib/use-router-transition";
 import { ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -28,17 +28,23 @@ const REMOVE_EFFECT: Record<string, string> = {
 
 /** Flagged-word matches waiting for a decision. Nothing is removed until an admin says so. */
 export function FlagQueue({ flags }: { flags: Flag[] }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState<string | null>(null);
+  const { pending, refresh } = useRouterTransition();
+  const [sending, setSending] = useState<string | null>(null);
+  const [clicked, setClicked] = useState<{ id: string; decision: "APPROVE" | "REMOVE" } | null>(null);
+  // The flag being decided stays busy until the refreshed queue is on screen.
+  const busyFlag = sending ? clicked : pending ? clicked : null;
+  const busy = busyFlag?.id ?? null;
   const [error, setError] = useState<{ id: string; message: string } | null>(null);
 
   async function decide(id: string, decision: "APPROVE" | "REMOVE") {
-    setBusy(id);
+    if (busy) return;
+    setClicked({ id, decision });
+    setSending(id);
     const res = await api(`/api/admin/flags/${id}/decision`, { json: { decision } });
-    setBusy(null);
+    setSending(null);
     if (!res.ok) return setError({ id, message: res.error });
     setError(null);
-    router.refresh();
+    refresh();
   }
 
   if (flags.length === 0) return <EmptyState icon={ShieldCheck} title="Nothing to review">Posts, messages, cover letters and skills that match the word list appear here.</EmptyState>;
@@ -60,8 +66,8 @@ export function FlagQueue({ flags }: { flags: Flag[] }) {
           <p className="text-xs text-muted">Matched: {f.terms.map((t) => `“${t}”`).join(", ")}</p>
           {error?.id === f.id && <p role="alert" className="text-xs text-danger-600">{error.message}</p>}
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => decide(f.id, "APPROVE")} disabled={busy !== null} className="btn-secondary btn-sm">{busy === f.id ? "Saving…" : "Approve"}</button>
-            <button onClick={() => decide(f.id, "REMOVE")} disabled={busy !== null} className="btn-danger btn-sm">{REMOVE_EFFECT[f.kind] ?? "Remove"}</button>
+            <button onClick={() => decide(f.id, "APPROVE")} disabled={busy !== null} aria-busy={busy === f.id && busyFlag?.decision === "APPROVE"} className="btn-secondary btn-sm">{busy === f.id && busyFlag?.decision === "APPROVE" ? "Saving…" : "Approve"}</button>
+            <button onClick={() => decide(f.id, "REMOVE")} disabled={busy !== null} aria-busy={busy === f.id && busyFlag?.decision === "REMOVE"} className="btn-danger btn-sm">{busy === f.id && busyFlag?.decision === "REMOVE" ? "Removing…" : (REMOVE_EFFECT[f.kind] ?? "Remove")}</button>
             {f.kind === "COMMISSION" && <Link href={`/commission/${f.refId}`} className="btn-ghost btn-sm">Open commission</Link>}
           </div>
         </li>

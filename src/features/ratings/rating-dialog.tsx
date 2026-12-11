@@ -1,6 +1,6 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouterTransition } from "@/lib/use-router-transition";
 import { Star } from "lucide-react";
 import { api } from "@/lib/api";
 import { Dialog } from "@/components/ui/dialog";
@@ -28,23 +28,35 @@ export function RatingDialog({
   extraBody?: Record<string, unknown>;
   submitLabel: string;
 }) {
-  const router = useRouter();
+  const { pending, refresh } = useRouterTransition();
   const [stars, setStars] = useState(5);
   const [hover, setHover] = useState(0);
   const [comment, setComment] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  // Busy until the refreshed page is on screen, not just until the request returns.
+  const [done, setDone] = useState(false);
+  const busy = sending || pending || done;
   const [error, setError] = useState<{ field?: string; message: string } | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     const res = await api(endpoint, { json: { ...extraBody, stars, comment: comment.trim() || null } });
     setBusy(false);
     if (!res.ok) return setError({ field: res.field, message: res.error });
     setError(null);
-    router.refresh();
-    onClose();
+    setDone(true);
+    refresh();
   }
+
+  // Close once the refreshed page (showing the rating) is on screen.
+  useEffect(() => {
+    if (done && !pending) {
+      setDone(false);
+      onClose();
+    }
+  }, [done, pending, onClose]);
 
   const shown = hover || stars;
   return (
@@ -87,7 +99,7 @@ export function RatingDialog({
         <FormError message={error && error.field !== "comment" ? error.message : null} />
         <div className="flex gap-3">
           <button type="button" onClick={onClose} disabled={busy} className="btn-ghost">Cancel</button>
-          <button type="submit" disabled={busy} className="btn-primary flex-1">{busy ? "Submitting…" : submitLabel}</button>
+          <button type="submit" disabled={busy} aria-busy={busy} className="btn-primary flex-1">{busy ? "Submitting…" : submitLabel}</button>
         </div>
       </form>
     </Dialog>

@@ -265,8 +265,8 @@ function MessagesViewInner() {
                 className="input flex-1"
                 disabled={sending}
               />
-              <button type="submit" disabled={sending || !draft.trim()} className="btn-primary !py-2.5 disabled:opacity-50" aria-label="Send message">
-                <Send className="h-4 w-4" />
+              <button type="submit" disabled={sending || !draft.trim()} aria-busy={sending} className="btn-primary !py-2.5 disabled:opacity-50" aria-label="Send message">
+                {!sending && <Send className="h-4 w-4" />}
               </button>
             </form>
           </>

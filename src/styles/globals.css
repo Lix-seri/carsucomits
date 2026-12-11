@@ -40,6 +40,24 @@
   .btn-danger { @apply btn bg-danger-600 text-white hover:bg-danger-700 focus-visible:ring-danger-600; }
   .btn-chalk { @apply btn border-2 border-board-chalk/70 text-board-chalk hover:bg-board-chalk/10 focus-visible:ring-gold-400 focus-visible:ring-offset-board; }
   .btn-sm { @apply rounded-lg px-3 py-1.5 text-xs; }
+  /* Working: a spinner before the label, and less faded than a plain disabled button, so a
+     click visibly registered. Set aria-busy on any button while its action runs. */
+  button[aria-busy="true"] { @apply cursor-progress; }
+  button[aria-busy="true"]:disabled { opacity: 0.75; }
+  button[aria-busy="true"]::before {
+    content: "";
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 9999px;
+    animation: btn-spin 0.7s linear infinite;
+  }
+  /* .btn-* buttons space their content with a flex gap; others need a margin. */
+  button[aria-busy="true"]:not([class*="btn-"])::before { margin-right: 0.5rem; }
 
   .input {
     @apply w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-faint
@@ -109,10 +127,15 @@
   }
 }
 
+@keyframes btn-spin { to { transform: rotate(360deg); } }
 @keyframes chalk-draw { to { stroke-dashoffset: 0; } }
 @keyframes pop { 0% { transform: scale(1); } 45% { transform: scale(1.28); } 100% { transform: scale(1); } }
 @keyframes rise { from { opacity: 0.35; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes dust { from { opacity: 1; transform: translate(0, 0) scale(1); } to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.4); } }
+
+/* Before React hydrates, a submit click would do a plain browser submit and reload the page,
+   losing what was typed. Until the page is interactive (HydrationMarker), ignore it. */
+html:not([data-hydrated]) form button:not([type="button"]) { pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {

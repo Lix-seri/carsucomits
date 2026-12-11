@@ -40,19 +40,21 @@ export function LoginForm() {
       setEmailError("Use your @carsu.edu.ph email address.");
       return;
     }
+    if (loading) return;
     setLoading(true);
     try {
       const { res, data } = await attemptLogin({ email, password, expectedRole: role });
       if (data.mfaRequired && !data.ok) {
         setNeedMfa(true);
+        setLoading(false);
         return;
       }
-      if (!res.ok) { setError(data.error ?? "Login failed."); return; }
+      if (!res.ok) { setError(data.error ?? "Login failed."); setLoading(false); return; }
       const dest = next ?? homeFor(data.user?.role ?? "");
+      // Stays "Signing in…" until the next page replaces this one.
       window.location.assign(dest); // full load: the new session changes every page
     } catch {
       setError("Network error. Try again.");
-    } finally {
       setLoading(false);
     }
   }
@@ -60,15 +62,15 @@ export function LoginForm() {
   async function handleMfaSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (loading) return;
     setLoading(true);
     try {
       const { res, data } = await attemptLogin({ email, password, expectedRole: role, mfaCode });
-      if (!res.ok) { setError(data.error ?? "Code rejected."); return; }
+      if (!res.ok) { setError(data.error ?? "Code rejected."); setLoading(false); return; }
       const dest = next ?? homeFor(data.user?.role ?? "");
       window.location.assign(dest); // full load: the new session changes every page
     } catch {
       setError("Couldn't reach the server. Check your connection and try again.");
-    } finally {
       setLoading(false);
     }
   }
@@ -106,7 +108,7 @@ export function LoginForm() {
                 />
               </Field>
               <FormError message={error} />
-              <button type="submit" disabled={loading} className="btn-primary w-full !py-3">
+              <button type="submit" disabled={loading} aria-busy={loading} className="btn-primary w-full !py-3">
                 {loading ? "Verifying…" : "Verify and sign in"}
               </button>
               <button
@@ -170,7 +172,7 @@ export function LoginForm() {
 
                 <FormError message={error} />
 
-                <button type="submit" disabled={loading} className="btn-primary w-full !py-3">
+                <button type="submit" disabled={loading} aria-busy={loading} className="btn-primary w-full !py-3">
                   {loading ? "Signing in…" : `Sign in as ${role === "STUDENT" ? "Student" : "Admin"}`}
                 </button>
               </form>

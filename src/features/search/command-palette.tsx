@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { formatFare } from "@/lib/format";
 import { Avatar } from "@/components/ui/avatar";
 import { CategoryIcon } from "@/components/ui/category";
+import { startNavigationProgress } from "@/components/layout/navigation-progress";
 
 type Person = { id: string; fullName: string; avatarUrl: string | null; ratingAvg: number | null; reviewCount: number };
 type Commission = { id: string; title: string; category: string; fareMin: number; fareMax: number | null; fareUnit: string | null };
@@ -39,7 +40,7 @@ export function CommandPalette() {
     setMac(/Mac|iPhone|iPad/.test(navigator.platform));
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable]");
-      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
+      if ((/^k$/i.test(e.key) && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
         e.preventDefault();
         setOpen(true);
       }
@@ -83,6 +84,7 @@ export function CommandPalette() {
   function go(item: Item | undefined) {
     if (!item) return;
     setOpen(false);
+    if (item.href !== location.pathname + location.search) startNavigationProgress();
     router.push(item.href);
   }
 

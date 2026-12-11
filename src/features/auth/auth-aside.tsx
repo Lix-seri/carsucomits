@@ -1,7 +1,7 @@
 import { ChalkCheck } from "@/components/ui/chalk";
 import { Tisa } from "@/components/illustrations/tisa";
 
-const POINTS = ["Only @carsu.edu.ph accounts", "CCIS-verified students take the work", "Ratings both ways, reports reviewed by admins"];
+const POINTS = ["Only @carsu.edu.ph accounts", "CCIS-verified students take the work", "Ratings both ways, reports reviewed by admins", "0% platform cut: students pay each other directly"];
 
 /** The board panel beside the sign-in and register forms (a slim strip on phones). */
 export function AuthAside({ title }: { title: string }) {

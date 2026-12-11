@@ -1,8 +1,8 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CheckCircle2, Circle, FileSignature } from "lucide-react";
 import { api } from "@/lib/api";
+import { useRouterTransition } from "@/lib/use-router-transition";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { FormError } from "@/components/ui/form";
 import { AGREEMENT_CLAUSES, AGREEMENT_VERSION, type AgreementTerms } from "./agreement";
@@ -22,27 +22,28 @@ export function AgreementPanel({ commissionId, pending, meId, terms, parties }: 
   terms: AgreementTerms;
   parties: Party[];
 }) {
-  const router = useRouter();
+  const { pending: refreshing, refresh } = useRouterTransition();
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const me = parties.find((p) => p.id === meId);
   const waitingOnMe = pending && me && !me.acceptedAt;
+  const working = busy || refreshing;
 
   async function accept(e: React.FormEvent) {
     e.preventDefault();
     if (!agreed) return setError("Tick the box to confirm you've read the agreement.");
+    if (working) return;
     setBusy(true);
     const res = await api(`/api/commissions/${commissionId}/agreement`, { method: "POST" });
     setBusy(false);
     if (!res.ok) return setError(res.error);
-    router.refresh();
+    refresh();
   }
 
   async function decline() {
     const res = await api(`/api/commissions/${commissionId}/agreement`, { method: "DELETE", json: {} });
-    if (!res.ok) return res.error;
-    router.refresh();
+    return res.ok ? null : res.error;
   }
 
   return (
@@ -86,7 +87,7 @@ export function AgreementPanel({ commissionId, pending, meId, terms, parties }: 
           </label>
           <FormError message={error} />
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={busy} className="btn-primary">{busy ? "Accepting…" : "Accept agreement"}</button>
+            <button type="submit" disabled={working} aria-busy={working} className="btn-primary">{working ? "Accepting…" : "Accept agreement"}</button>
             <ConfirmButton
               className="btn-ghost"
               title="Decline the agreement?"

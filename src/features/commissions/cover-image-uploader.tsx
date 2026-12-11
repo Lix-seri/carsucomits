@@ -1,17 +1,19 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { useRouterTransition } from "@/lib/use-router-transition";
 import { Image as ImageIcon, Trash2 } from "lucide-react";
 
 export function CoverImageUploader({
   commissionId,
   initialUrl,
 }: { commissionId: string; initialUrl: string | null }) {
-  const router = useRouter();
+  const { pending, refresh } = useRouterTransition();
   const fileRef = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState<string | null>(initialUrl);
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  // Busy until the refreshed page is on screen, not just until the request returns.
+  const busy = sending || pending;
   const [error, setError] = useState<string | null>(null);
 
   async function onChoose(e: React.ChangeEvent<HTMLInputElement>) {
@@ -26,7 +28,7 @@ export function CoverImageUploader({
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? "Upload failed."); return; }
       setUrl(data.url);
-      router.refresh();
+      refresh();
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -37,7 +39,7 @@ export function CoverImageUploader({
     setBusy(true);
     try {
       const res = await fetch(`/api/commissions/${commissionId}/cover`, { method: "DELETE" });
-      if (res.ok) { setUrl(null); router.refresh(); }
+      if (res.ok) { setUrl(null); refresh(); }
     } finally {
       setBusy(false);
     }
@@ -69,6 +71,7 @@ export function CoverImageUploader({
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={busy}
+          aria-busy={busy}
           className="btn-outline !py-2"
         >
           {busy ? "Uploading…" : url ? "Replace image" : "Upload cover image"}

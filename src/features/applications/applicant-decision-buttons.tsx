@@ -1,16 +1,11 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 
 export function ApplicantDecisionButtons({ applicationId, applicantName }: { applicationId: string; applicantName: string }) {
-  const router = useRouter();
-
   async function decide(kind: "accept" | "decline") {
     const res = await api(`/api/applications/${applicationId}/${kind}`, { method: "POST" });
-    if (!res.ok) return res.error;
-    router.refresh();
-    return null;
+    return res.ok ? null : res.error;
   }
 
   return (

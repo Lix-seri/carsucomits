@@ -25,10 +25,14 @@ export function RegisterForm() {
     if (!email.trim().toLowerCase().endsWith("@carsu.edu.ph")) return setError({ field: "email", message: "Use your @carsu.edu.ph email address." });
     if (password.length < 8) return setError({ field: "password", message: "Password must be at least 8 characters." });
     if (password !== confirm) return setError({ field: "confirm", message: "Passwords don't match." });
+    if (loading) return;
     setLoading(true);
     const res = await api("/api/auth/register", { json: { fullName: name, email, password } });
-    setLoading(false);
-    if (!res.ok) return setError({ field: res.field, message: res.error });
+    if (!res.ok) {
+      setLoading(false);
+      return setError({ field: res.field, message: res.error });
+    }
+    // Stays "Creating account…" until the dashboard replaces this page.
     window.location.assign("/dashboard?welcome=1"); // full load: the new session changes every page
   }
 
@@ -63,7 +67,7 @@ export function RegisterForm() {
 
             <FormError message={error && !["fullName", "email", "password", "confirm"].includes(error.field ?? "") ? error.message : null} />
 
-            <button type="submit" disabled={loading} className="btn-primary w-full !py-3">
+            <button type="submit" disabled={loading} aria-busy={loading} className="btn-primary w-full !py-3">
               {loading ? "Creating account…" : "Create account"}
             </button>
 

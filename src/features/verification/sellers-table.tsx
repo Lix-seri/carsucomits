@@ -1,6 +1,6 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouterTransition } from "@/lib/use-router-transition";
 import { Store } from "lucide-react";
 import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -20,22 +20,32 @@ type Seller = {
 
 /** Registered student sellers with their activity; suspend or reinstate selling, with a reason. */
 export function SellersTable({ sellers }: { sellers: Seller[] }) {
-  const router = useRouter();
+  const { pending, refresh } = useRouterTransition();
   const [target, setTarget] = useState<Seller | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const busy = sending || refreshing;
+
+  // Close once the refreshed table is on screen.
+  useEffect(() => {
+    if (refreshing && !pending) {
+      setRefreshing(false);
+      setTarget(null);
+    }
+  }, [refreshing, pending]);
   const suspending = !!target?.verifiedAt;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!target) return;
-    setBusy(true);
+    if (!target || busy) return;
+    setSending(true);
     const res = await api(`/api/sellers/${target.id}/status`, { json: { action: suspending ? "SUSPEND" : "REINSTATE", reason } });
-    setBusy(false);
+    setSending(false);
     if (!res.ok) return setError(res.error);
-    setTarget(null);
-    router.refresh();
+    setRefreshing(true);
+    refresh();
   }
 
   if (sellers.length === 0) return <EmptyState icon={Store} title="No sellers yet">Students appear here once their CCIS verification is approved.</EmptyState>;
@@ -88,7 +98,7 @@ export function SellersTable({ sellers }: { sellers: Seller[] }) {
           </Field>
           <div className="flex justify-end gap-2">
             <button type="button" className="btn-ghost" onClick={() => setTarget(null)} disabled={busy}>Cancel</button>
-            <button type="submit" className={suspending ? "btn-danger" : "btn-primary"} disabled={busy}>
+            <button type="submit" className={suspending ? "btn-danger" : "btn-primary"} disabled={busy} aria-busy={busy}>
               {busy ? "Saving…" : suspending ? "Suspend selling" : "Reinstate"}
             </button>
           </div>

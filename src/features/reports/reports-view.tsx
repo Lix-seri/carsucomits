@@ -109,7 +109,7 @@ export function ReportsView() {
           <FormError message={fieldError && !["reporteeEmail", "reason", "details"].includes(fieldError.field ?? "") ? fieldError.message : null} />
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShowNew(false)} className="btn-ghost">Cancel</button>
-            <button type="submit" disabled={submitting} className="btn-danger">{submitting ? "Submitting…" : "Submit"}</button>
+            <button type="submit" disabled={submitting} aria-busy={submitting} className="btn-danger">{submitting ? "Submitting…" : "Submit"}</button>
           </div>
         </form>
       </Dialog>

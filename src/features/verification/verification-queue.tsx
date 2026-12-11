@@ -1,6 +1,6 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouterTransition } from "@/lib/use-router-transition";
 import { BadgeCheck, ExternalLink } from "lucide-react";
 import { api } from "@/lib/api";
 import { Dialog } from "@/components/ui/dialog";
@@ -19,22 +19,34 @@ type Request = {
 
 /** Pending CCIS verification requests: open the proof, then approve or reject with a reason. */
 export function VerificationQueue({ requests }: { requests: Request[] }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState<string | null>(null);
+  const { pending, refresh } = useRouterTransition();
+  const [sending, setSending] = useState<string | null>(null);
+  const [clicked, setClicked] = useState<string | null>(null);
+  // The request being decided stays busy until the refreshed queue is on screen.
+  const busy = sending ?? (pending ? clicked : null);
   const [rejecting, setRejecting] = useState<Request | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState<{ id?: string; field?: string; message: string } | null>(null);
 
   async function decide(id: string, decision: "APPROVE" | "REJECT", note?: string) {
-    setBusy(id);
+    if (busy) return;
+    setClicked(id);
+    setSending(id);
     const res = await api(`/api/verification/${id}/decision`, { json: { decision, note } });
-    setBusy(null);
+    setSending(null);
     if (!res.ok) return setError({ id, field: res.field, message: res.error });
     setError(null);
-    setRejecting(null);
-    setNote("");
-    router.refresh();
+    refresh();
   }
+
+  // After a decision, close the reject dialog once the refreshed queue has arrived.
+  useEffect(() => {
+    if (!pending && !sending && clicked) {
+      setClicked(null);
+      setRejecting(null);
+      setNote("");
+    }
+  }, [pending, sending, clicked]);
 
   if (requests.length === 0) return <EmptyState icon={BadgeCheck} title="No requests waiting">New CCIS verification requests appear here.</EmptyState>;
 
@@ -56,8 +68,8 @@ export function VerificationQueue({ requests }: { requests: Request[] }) {
               {error?.id === r.id && !rejecting && <p role="alert" className="mt-1 text-xs text-danger-600">{error.message}</p>}
             </div>
             <div className="flex shrink-0 gap-2">
-              <button onClick={() => decide(r.id, "APPROVE")} disabled={busy !== null} className="btn-primary btn-sm">
-                {busy === r.id ? "Saving…" : `Approve ${r.user.fullName.split(" ")[0]}`}
+              <button onClick={() => decide(r.id, "APPROVE")} disabled={busy !== null} aria-busy={busy === r.id && !rejecting} className="btn-primary btn-sm">
+                {busy === r.id && !rejecting ? "Saving…" : `Approve ${r.user.fullName.split(" ")[0]}`}
               </button>
               <button onClick={() => { setError(null); setNote(""); setRejecting(r); }} disabled={busy !== null} className="btn-secondary btn-sm">Reject…</button>
             </div>
@@ -72,7 +84,7 @@ export function VerificationQueue({ requests }: { requests: Request[] }) {
           </Field>
           <div className="flex justify-end gap-2">
             <button type="button" className="btn-ghost" onClick={() => setRejecting(null)} disabled={busy !== null}>Cancel</button>
-            <button type="submit" className="btn-danger" disabled={busy !== null}>{busy ? "Saving…" : "Reject request"}</button>
+            <button type="submit" className="btn-danger" disabled={busy !== null} aria-busy={busy !== null}>{busy ? "Saving…" : "Reject request"}</button>
           </div>
         </form>
       </Dialog>

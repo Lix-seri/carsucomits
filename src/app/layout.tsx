@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Geist, Kalam } from "next/font/google";
 import "@/styles/globals.css";
 import { HydrationMarker } from "@/components/layout/hydration-marker";
 import { NavigationTracker } from "@/components/layout/back-button";
+import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { Toaster } from "@/components/ui/toast";
 
 // Self-hosted at build time by next/font: no request to Google from the browser.
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <HydrationMarker />
         <NavigationTracker />
+        <NavigationProgress />
         <Toaster />
       </body>
     </html>

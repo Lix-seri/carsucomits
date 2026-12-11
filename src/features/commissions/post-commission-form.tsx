@@ -7,6 +7,8 @@ import { CATEGORY_OPTIONS, LEVEL_OPTIONS } from "@/lib/labels";
 import { api } from "@/lib/api";
 import { celebrate, toast } from "@/components/ui/toast";
 import { Field, FormError } from "@/components/ui/form";
+import { ZeroFeeNote } from "@/components/ui/zero-fee-note";
+import { startNavigationProgress } from "@/components/layout/navigation-progress";
 
 const FIELDS = ["title", "category", "requiredLevel", "subcategory", "deadline", "fareMin", "fareMax", "fareUnit", "description"];
 
@@ -18,6 +20,7 @@ export function PostCommissionForm() {
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting) return;
     setError(null);
     const form = new FormData(e.currentTarget);
     const text = (name: string) => String(form.get(name) ?? "").trim();
@@ -48,6 +51,8 @@ export function PostCommissionForm() {
     }
     if (res.data.commission.heldForReview) toast("Posted. An admin will give it a quick look first.", { tone: "info" });
     else celebrate("Nasa board na!", "Your commission is posted. Classmates can apply now.");
+    // Stays "Posting…" until the commission page replaces this one.
+    startNavigationProgress();
     router.replace(`/commission/${res.data.commission.id}`);
     router.refresh();
   }
@@ -65,6 +70,8 @@ export function PostCommissionForm() {
           <Link href="/terms#academic-work" className="font-semibold underline">Read the rule</Link>.
         </p>
       </div>
+
+      <ZeroFeeNote className="mb-5">The whole fare goes to the student who does the work.</ZeroFeeNote>
 
       <form noValidate onSubmit={submit} className="space-y-5 rounded-2xl border border-line bg-surface p-6 shadow-card">
         <Field label="Title" error={errorFor("title")}>
@@ -120,7 +127,7 @@ export function PostCommissionForm() {
 
         <div className="flex gap-3">
           <button type="button" onClick={() => router.back()} className="flex-1 rounded-lg border border-line py-2.5 text-sm font-medium hover:bg-sunken">Cancel</button>
-          <button type="submit" disabled={submitting} className="btn-primary flex-1">
+          <button type="submit" disabled={submitting} aria-busy={submitting} className="btn-primary flex-1">
             {submitting ? "Posting…" : "Post commission"}
           </button>
         </div>
