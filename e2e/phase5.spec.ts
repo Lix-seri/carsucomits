@@ -137,11 +137,13 @@ test.describe("item 3: limits UI", () => {
 
 test.describe("item 10: agreement before work starts", () => {
   test.skip(({ isMobile }) => isMobile, "API and database checks run once");
+  // Always in the future: the server refuses past deadlines, so a fixed date stops working.
+  const deadline = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
   async function hire() {
     const poster = await newUser("AgreePoster");
     const worker = await newUser("AgreeWorker");
-    const c = await postCommission(poster.api, { deadline: "2026-12-01" });
+    const c = await postCommission(poster.api, { deadline });
     const { application } = await (await worker.api.post(`/api/commissions/${c.id}/apply`, { data: {} })).json();
     expect((await poster.api.post(`/api/applications/${application.id}/accept`)).ok()).toBeTruthy();
     return { poster, worker, c, application };
@@ -167,7 +169,7 @@ test.describe("item 10: agreement before work starts", () => {
     const acceptances = await db.agreementAcceptance.findMany({ where: { commissionId: c.id } });
     expect(acceptances.map((a) => a.userId).sort()).toEqual([poster.id, worker.id].sort());
     expect(acceptances[0].version).toMatch(/^\d{4}-\d{2}-\d{2}(\.\d+)?$/);
-    expect(acceptances[0].terms).toMatchObject({ fare: "₱500–800", deadline: "2026-12-01" });
+    expect(acceptances[0].terms).toMatchObject({ fare: "₱500–800", deadline });
     expect(await db.auditLog.count({ where: { action: "AGREEMENT_ACCEPTED", target: c.id } })).toBe(2);
     expect(await db.auditLog.count({ where: { action: "COMMISSION_STATUS", target: c.id, after: { equals: { status: "IN_PROGRESS" } } } })).toBe(1);
     await db.$disconnect();

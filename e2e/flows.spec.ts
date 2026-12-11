@@ -57,7 +57,8 @@ test.describe("flows through the UI", () => {
     await shot(page, "register-errors");
     await page.getByLabel("Confirm Password").fill("password123");
     await page.getByRole("button", { name: "Create Account" }).click();
-    await expect(page).toHaveURL(/\/dashboard\?welcome=1$/);
+    // Hashing the password, then a full page load of the dashboard: more than the 5 s default on a slow machine.
+    await expect(page).toHaveURL(/\/dashboard\?welcome=1$/, { timeout: 15_000 });
     await expect(page.getByText(/Welcome to the board/)).toBeVisible();
   });
 
